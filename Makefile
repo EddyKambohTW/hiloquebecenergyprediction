@@ -10,6 +10,33 @@ PYTHON_INTERPRETER = python
 # COMMANDS                                                                      #
 #################################################################################
 
+.PHONY: mlflow-up mlflow-down
+
+mlflow-up: ## Start MLflow tracking server via Docker
+	docker-compose up -d
+	@echo "MLflow server is starting... Access it at http://localhost:5000"
+
+mlflow-down: ## Stop MLflow tracking server
+	docker-compose down
+
+.PHONY: docker-build docker-train
+
+docker-build: ## Build the Python training Docker image
+	docker build -t hilo-train .
+
+docker-train: ## Run training inside Docker
+	docker run --rm --network hilo-quebec-energy-prediction_hilo-network -e MLFLOW_TRACKING_URI="http://mlflow:5000" -v ${PWD}/data:/app/data -v ${PWD}/models:/app/models -v ${PWD}/mlruns:/app/mlruns hilo-train python -m hilo_quebec_energy_prediction.modeling.train
+
+.PHONY: dvc-repro dvc-push dvc-pull
+
+dvc-repro: ## Re-run any pipeline stage whose code or data changed
+	dvc repro
+
+dvc-push: ## Upload tracked data/models to the DVC remote (Google Drive)
+	dvc push
+
+dvc-pull: ## Download tracked data/models from the DVC remote (Google Drive)
+	dvc pull
 
 ## Install Python dependencies
 .PHONY: requirements
@@ -62,6 +89,22 @@ create_environment:
 data: requirements
 	$(PYTHON_INTERPRETER) hilo_quebec_energy_prediction/dataset.py
 
+.PHONY: data features
+
+data: ## Download raw data from Hydro-Quebec API
+	python -m hilo_quebec_energy_prediction.dataset --limit -1
+
+features: ## Run feature engineering and generate train/test splits
+	python -m hilo_quebec_energy_prediction.features
+
+train: ## Train the baseline energy prediction model
+	python -m hilo_quebec_energy_prediction.modeling.train
+
+tune:
+	python -m hilo_quebec_energy_prediction.modeling.tune --n-trials 50
+
+predict:
+	python -m hilo_quebec_energy_prediction.modeling.predict
 
 #################################################################################
 # Self Documenting Commands                                                     #

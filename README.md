@@ -120,10 +120,12 @@ Sur l'ensemble de test (hiver 2022-23, trois postes, 6 475 heures dont 148 > 800
 |---|---|---|---|---|---|---|
 | Cible totale, sans poste (≈ ancienne approche, sans la fuite) | 31,0 | — | 16 / −4 | 45 / −34 | 263 / −263 | 500 / −500 |
 | **Modèle de base : cible par client + monotone** (`train.py`) | **23,3** | **0,951** | 17 / −4 | 34 / −17 | **83 / −56** | **170 / −166** |
-| Modèle optimisé (`tune.py`) | *à compléter après `make tune`* | | | | | |
+| Modèle optimisé (`tune.py`, Optuna 50 essais) | 24,3 | 0,948 | 17 / −5 | 37 / −22 | 93 / −67 | 158 / −152 |
 
 **Interprétation :**
 - Prédire la consommation **par client** divise l'erreur sur les pics par **~3** (de 500 à 170 kWh au-delà de 1000 kWh), sans dégrader les heures normales.
+- **Le tuning n'apporte pas de gain net** : il améliore un peu la tranche > 1000 kWh (158 contre 170 kWh de MAE) mais dégrade toutes les autres. Les hivers utilisés pour valider le tuning (2022 et 2023-24) ne contiennent aucune heure > 800 kWh : le tuning optimise donc des « pointes » plus modestes, et ce choix ne se transpose pas aux pointes extrêmes. **Le modèle de base (`energy_model.pkl`) reste le modèle de référence.**
+- Variables les plus importantes (importance par permutation, voir notebook 4.0) : `conso_client_lag_1h` (de loin), puis `temperature_consigne_moyenne` et `hdd_x_night`. Les nouvelles variables de froid (`hdd_x_night`, `temp_roll_min_24h`) sont bien exploitées.
 - Il reste une sous-estimation au-delà de 1000 kWh (biais ≈ −166 kWh, soit ~15 %). C'est attendu : l'entraînement ne contient que **5 heures > 800 kWh**, toutes les autres étant dans l'hiver de test. Pistes : modèle hybride (régression linéaire sur `hdd` + gradient boosting sur le résidu), LightGBM avec `linear_tree=True`, ou pondération des heures très froides.
 
 > **Note sur les anciens résultats** (R² ≈ 0,976–0,984) : ils étaient gonflés par la fuite de `consommation_par_client` (la réponse divisée par le nombre de clients, à la même heure) et mesurés sur un test ne contenant que le poste C. Le R² plus bas d'aujourd'hui est plus honnête, et les pointes sont bien mieux prédites.
@@ -131,7 +133,12 @@ Sur l'ensemble de test (hiver 2022-23, trois postes, 6 475 heures dont 148 > 800
 Graphiques générés automatiquement, disponibles dans `reports/figures/` :
 - `actual_vs_predicted.png` — consommation réelle vs prédite (modèle de base).
 - `actual_vs_predicted_tuned.png` — consommation réelle vs prédite (modèle optimisé).
-- `residual_analysis.png` — analyse des erreurs résiduelles.
+- `residual_analysis.png` — analyse des erreurs résiduelles (modèle optimisé).
+- `bias_by_range.png` — biais moyen par tranche de consommation, modèle de base vs optimisé.
+
+L'analyse détaillée (tableau par tranche, importance des variables, interprétation) est dans `notebooks/4.0-jqp-model-evaluation v2.ipynb`.
+
+> ⚠️ **Point d'attention :** `temperature_interieure_moyenne` et `temperature_consigne_moyenne` sont mesurées à la même heure que la cible. La consigne est pilotée par Hilo (donc connue à l'avance), mais la température intérieure ne serait pas disponible en prévision réelle : à vérifier avant un usage opérationnel.
 
 Toutes les métriques, paramètres et modèles de chaque exécution sont aussi automatiquement enregistrés dans **MLflow** (voir section 6).
 

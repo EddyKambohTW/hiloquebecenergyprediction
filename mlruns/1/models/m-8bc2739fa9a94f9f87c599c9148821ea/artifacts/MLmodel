@@ -1,0 +1,27 @@
+artifact_path: file:C:/Users/efots/aPROJECTS/Technique Apprentissage/prediction hilo
+  quebec/hilo-quebec-energy-prediction/mlruns/1/models/m-8bc2739fa9a94f9f87c599c9148821ea/artifacts
+flavors:
+  python_function:
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.sklearn
+    model_path: model.skops
+    predict_fn: predict
+    python_version: 3.12.7
+  sklearn:
+    code: null
+    pickled_model: model.skops
+    serialization_format: skops
+    sklearn_version: 1.9.1
+    skops_trusted_types:
+    - sklearn.ensemble._hist_gradient_boosting.predictor.TreePredictor
+    - functools.partial
+    - sklearn.utils.validation.check_array
+mlflow_version: 3.16.1
+model_id: m-8bc2739fa9a94f9f87c599c9148821ea
+model_size_bytes: 3833759
+model_uuid: m-8bc2739fa9a94f9f87c599c9148821ea
+prompts: null
+run_id: eb48850f4fc64040a415ab2767464e38
+utc_time_created: '2026-09-24 01:27:31.679550'

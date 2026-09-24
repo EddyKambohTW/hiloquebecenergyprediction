@@ -1,0 +1,39 @@
+services:
+  train:
+    build: .
+    container_name: hilo_train
+    environment:
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+      - MLFLOW_EXPERIMENT_NAME=hilo_energy_prediction
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models
+      - ./reports:/app/reports
+    depends_on:
+      - mlflow
+    networks:
+      - hilo-network
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v3.16.1
+    container_name: hilo_mlflow_server
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./mlruns:/mlflow/mlruns
+      - ./mlflow_db:/mlflow/db
+    command: >
+      mlflow server
+      --backend-store-uri sqlite:////mlflow/db/mlflow.db
+      --default-artifact-root mlflow-artifacts:/
+      --artifacts-destination /mlflow/mlruns
+      --host 0.0.0.0
+      --port 5000
+      --allowed-hosts mlflow:5000,localhost:5000,localhost
+    restart: unless-stopped
+    networks:
+      - hilo-network
+
+networks:
+  hilo-network:
+    driver: bridge

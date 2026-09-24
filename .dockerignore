@@ -1,0 +1,27 @@
+.git
+.gitignore
+.venv
+env/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Data & experiment artifacts (mount as volumes instead of baking into the image)
+.dvc/cache/
+.dvc/tmp/
+data/
+mlruns/
+mlflow_db/
+models/
+reports/
+notebooks/
+docs/
+references/
+
+.env
+README.md
+LICENSE
