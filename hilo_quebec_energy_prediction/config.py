@@ -1,5 +1,8 @@
 from pathlib import Path
 
+import os
+from pathlib import Path
+
 from dotenv import load_dotenv
 from loguru import logger
 
@@ -16,6 +19,13 @@ INTERIM_DATA_DIR = DATA_DIR / "interim"
 PROCESSED_DATA_DIR = DATA_DIR / "processed"
 EXTERNAL_DATA_DIR = DATA_DIR / "external"
 
+
+# In config.py, after your directory definitions
+HYDRO_QUEBEC_API_URL = (
+    "https://donnees.hydroquebec.com/api/explore/v2.1/catalog/datasets/"
+    "consommation-clients-evenements-pointe/records"
+)
+
 MODELS_DIR = PROJ_ROOT / "models"
 
 REPORTS_DIR = PROJ_ROOT / "reports"
@@ -30,3 +40,7 @@ try:
     logger.add(lambda msg: tqdm.write(msg, end=""), colorize=True)
 except ModuleNotFoundError:
     pass
+
+# MLflow Configuration (Defaults to localhost, but can be overridden by Docker)
+MLFLOW_TRACKING_URI = os.getenv("MLFLOW_TRACKING_URI", "http://localhost:5000")
+MLFLOW_EXPERIMENT_NAME = os.getenv("MLFLOW_EXPERIMENT_NAME", "hilo_energy_prediction")

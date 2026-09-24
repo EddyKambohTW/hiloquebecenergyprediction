@@ -1,0 +1,94 @@
+schema: '2.0'
+stages:
+  download_data:
+    cmd: python -m hilo_quebec_energy_prediction.dataset --limit -1
+    deps:
+    - path: hilo_quebec_energy_prediction/config.py
+      hash: md5
+      md5: c37a04794175d270fe4d54ddce418a11
+      size: 1351
+    - path: hilo_quebec_energy_prediction/dataset.py
+      hash: md5
+      md5: 2cef6b089467773d31ae5d21495d5951
+      size: 2360
+    outs:
+    - path: data/raw/hydro_quebec_consumption_raw.csv
+      hash: md5
+      md5: 938a2b23f13d9a2f43d263e04ac7b8cd
+      size: 14035293
+  features:
+    cmd: python -m hilo_quebec_energy_prediction.features
+    deps:
+    - path: data/raw/hydro_quebec_consumption_raw.csv
+      hash: md5
+      md5: 938a2b23f13d9a2f43d263e04ac7b8cd
+      size: 14035293
+    - path: hilo_quebec_energy_prediction/features.py
+      hash: md5
+      md5: fcf150348b1ae20f16b2d248159da594
+      size: 8784
+    outs:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: 903bace22c223d7c5cd41627b9ad191b
+      size: 2572098
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 3b4af951536966526524a0a03d856d4b
+      size: 22926120
+  train:
+    cmd: python -m hilo_quebec_energy_prediction.modeling.train
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: 903bace22c223d7c5cd41627b9ad191b
+      size: 2572098
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 3b4af951536966526524a0a03d856d4b
+      size: 22926120
+    - path: hilo_quebec_energy_prediction/modeling/common.py
+      hash: md5
+      md5: 487bcd0a04736542aa6f0892432a15ab
+      size: 3249
+    - path: hilo_quebec_energy_prediction/modeling/train.py
+      hash: md5
+      md5: 81ce8da2eb8bd3e00fdf564acc0c0d04
+      size: 3951
+    outs:
+    - path: models/energy_model.pkl
+      hash: md5
+      md5: d6e6da902911b661cc04a8097bce830c
+      size: 1835192
+    - path: models/feature_names.txt
+      hash: md5
+      md5: 828ab83f59cad0c0aa80bdca15b99ccb
+      size: 819
+    - path: models/metrics.json
+      hash: md5
+      md5: 9959f9eb8b3f78eab20e87c8046422b1
+      size: 707
+  tune:
+    cmd: python -m hilo_quebec_energy_prediction.modeling.tune --n-trials 50
+    deps:
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 3b4af951536966526524a0a03d856d4b
+      size: 22926120
+    - path: hilo_quebec_energy_prediction/modeling/common.py
+      hash: md5
+      md5: 487bcd0a04736542aa6f0892432a15ab
+      size: 3249
+    - path: hilo_quebec_energy_prediction/modeling/tune.py
+      hash: md5
+      md5: 757e6c29d4d405d7f6b511419bb6c7f3
+      size: 4782
+    outs:
+    - path: models/best_params.json
+      hash: md5
+      md5: 3704a1b34ac0a59a7edef439f798cfb3
+      size: 253
+    - path: models/energy_model_tuned.pkl
+      hash: md5
+      md5: ed1105e4c3da990a1e8e9e1324bec8a2
+      size: 764072

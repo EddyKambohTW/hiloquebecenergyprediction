@@ -1,0 +1,44 @@
+stages:
+  download_data:
+    cmd: python -m hilo_quebec_energy_prediction.dataset --limit -1
+    deps:
+      - hilo_quebec_energy_prediction/dataset.py
+      - hilo_quebec_energy_prediction/config.py
+    outs:
+      - data/raw/hydro_quebec_consumption_raw.csv
+
+  features:
+    cmd: python -m hilo_quebec_energy_prediction.features
+    deps:
+      - data/raw/hydro_quebec_consumption_raw.csv
+      - hilo_quebec_energy_prediction/features.py
+    outs:
+      - data/processed/train.csv
+      - data/processed/test.csv
+
+  train:
+    cmd: python -m hilo_quebec_energy_prediction.modeling.train
+    deps:
+      - data/processed/train.csv
+      - data/processed/test.csv
+      - hilo_quebec_energy_prediction/modeling/train.py
+      - hilo_quebec_energy_prediction/modeling/common.py
+    outs:
+      - models/energy_model.pkl
+      - models/feature_names.txt:
+          cache: false
+    metrics:
+      - models/metrics.json:
+          cache: false
+
+  tune:
+    cmd: python -m hilo_quebec_energy_prediction.modeling.tune --n-trials 50
+    deps:
+      - data/processed/train.csv
+      - hilo_quebec_energy_prediction/modeling/tune.py
+      - hilo_quebec_energy_prediction/modeling/common.py
+    outs:
+      - models/energy_model_tuned.pkl
+    metrics:
+      - models/best_params.json:
+          cache: false
