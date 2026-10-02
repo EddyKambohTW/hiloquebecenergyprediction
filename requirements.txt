@@ -30,6 +30,8 @@ ydata-profiling
 joblib
 scikit-learn
 optuna
+shap
+fairlearn
 mlflow==3.16.1
 numpy
 tqdm
