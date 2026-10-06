@@ -17,7 +17,7 @@ from loguru import logger
 
 from hilo_quebec_energy_prediction.config import PROCESSED_DATA_DIR, MODELS_DIR
 from hilo_quebec_energy_prediction.modeling.common import (
-    build_model, predict_total, prepare_xy
+    build_model, make_folds, predict_total, prepare_xy
 )
 
 app = typer.Typer()
@@ -30,20 +30,6 @@ VALIDATION_FOLDS = [
 ]
 GAP_HOURS = 48
 PEAK_QUANTILE = 0.98
-
-
-def make_folds(df: pd.DataFrame) -> list[tuple[np.ndarray, np.ndarray]]:
-    """Blocked temporal folds: validate on a window, train on the rest minus a gap."""
-    folds = []
-    gap = GAP_HOURS * 3600
-    for start, end in VALIDATION_FOLDS:
-        s = pd.Timestamp(start, tz="UTC").value // 10**9
-        e = pd.Timestamp(end, tz="UTC").value // 10**9
-        val = ((df["ts"] >= s) & (df["ts"] < e)).to_numpy()
-        train = ((df["ts"] < s - gap) | (df["ts"] >= e + gap)).to_numpy()
-        if val.any():
-            folds.append((train, val))
-    return folds
 
 
 def objective(trial: optuna.Trial, df: pd.DataFrame, folds, tail_weight: float) -> float:
@@ -84,7 +70,7 @@ def main(
         raise typer.Exit(code=1)
 
     df = pd.read_csv(train_path)
-    folds = make_folds(df)
+    folds = make_folds(df, VALIDATION_FOLDS, GAP_HOURS)
     for (s, e), (_, val) in zip(VALIDATION_FOLDS, folds):
         logger.info(f"Fold {s} -> {e}: {val.sum()} rows")
 

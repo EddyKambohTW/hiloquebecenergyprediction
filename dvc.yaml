@@ -31,6 +31,16 @@ stages:
       - models/metrics.json:
           cache: false
 
+  cv:
+    cmd: python -m hilo_quebec_energy_prediction.modeling.cv
+    deps:
+      - data/processed/train.csv
+      - hilo_quebec_energy_prediction/modeling/cv.py
+      - hilo_quebec_energy_prediction/modeling/common.py
+    metrics:
+      - models/cv_metrics.json:
+          cache: false
+
   tune:
     cmd: python -m hilo_quebec_energy_prediction.modeling.tune --n-trials 50
     deps:

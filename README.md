@@ -138,6 +138,26 @@ Graphiques générés automatiquement, disponibles dans `reports/figures/` :
 
 L'analyse détaillée (tableau par tranche, importance des variables, interprétation) est dans `notebooks/4.0-jqp-model-evaluation v2.ipynb`.
 
+### 4.1 Validation croisée : ce qu'elle implique
+
+Le tableau ci-dessus repose sur **un seul** découpage (l'hiver 2022-23). Pour savoir si ces chiffres tiennent sur d'autres périodes, `modeling/cv.py` met de côté à tour de rôle **chaque trimestre** de `train.csv` (10 plis, marge de 48 h de chaque côté) et réentraîne le modèle de base sur le reste. L'ensemble de test n'est jamais utilisé. Résultats dans `models/cv_metrics.json` :
+
+| Métrique | Moyenne ± écart-type | Meilleur pli | Pire pli |
+|---|---|---|---|
+| MAE (kWh) | 12,6 ± 5,7 | 4,5 (avr.–juin 2022) | 26,1 (janv.–mars 2022) |
+| RMSE (kWh) | 21,1 ± 10,1 | 6,2 (avr.–juin 2022) | 45,2 (janv.–mars 2022) |
+| R² | 0,924 ± 0,046 | 0,978 (janv.–mars 2023) | 0,833 (juil.–sept. 2022) |
+
+**Ce que cela implique :**
+- **L'erreur dépend fortement de la saison.** La MAE varie d'un facteur ~6 entre le printemps et l'hiver. La MAE de 23,3 kWh du test est donc un chiffre de **saison froide**, pas une erreur « typique » sur l'année : hors hiver, le modèle se trompe plutôt de 5 à 15 kWh.
+- **Le résultat du test n'est pas un coup de chance lié au découpage.** Le pli d'hiver 2022 donne une MAE de 26,1 kWh, du même ordre que les 23,3 kWh du test.
+- **Un seul chiffre ne suffit pas à résumer le modèle.** Il faut annoncer la performance avec sa dispersion (± 5,7 kWh de MAE), et le R² est trompeur en été : 0,83 en juil.–sept. 2022 malgré une MAE de 6,4 kWh, parce que la consommation y varie peu et qu'une seule heure isolée à 1 212 kWh pèse lourd.
+- **Point faible révélé : la tranche 400–800 kWh de l'hiver 2022.** Le modèle y sous-estime de 120 kWh en moyenne (444 heures), contre −17 kWh sur le test. Sur les autres plis, cette tranche reste entre 22 et 40 kWh de MAE. La cause reste à investiguer.
+- **Les pointes isolées ne sont pas anticipées.** Les 5 heures > 800 kWh de `train.csv` sont sous-estimées de 70 à 90 %. Avec 5 heures seulement, ce chiffre n'a pas de valeur statistique, et l'ensemble de test (148 heures > 800 kWh) reste la seule référence pour les pointes.
+- **Légère surestimation sur les plis les plus récents.** Le biais sur la tranche ≤ 400 kWh passe à +6 à +9 kWh d'octobre 2023 à juin 2024 : à surveiller comme une possible dérive.
+
+**Limites de cette validation :** les plis sont *bloqués* et non chronologiques, donc le modèle s'entraîne aussi sur des données postérieures au trimestre évalué (comme pour le découpage train/test). Elle évalue le modèle de base ; `--use-best-params` évalue les paramètres d'Optuna, mais deux plis recoupent alors ceux utilisés pour le tuning.
+
 > ⚠️ **Point d'attention :** `temperature_interieure_moyenne` et `temperature_consigne_moyenne` sont mesurées à la même heure que la cible. La consigne est pilotée par Hilo (donc connue à l'avance), mais la température intérieure ne serait pas disponible en prévision réelle : à vérifier avant un usage opérationnel.
 
 Toutes les métriques, paramètres et modèles de chaque exécution sont aussi automatiquement enregistrés dans **MLflow** (voir section 6).
@@ -176,6 +196,7 @@ Toutes les métriques, paramètres et modèles de chaque exécution sont aussi a
     └── modeling
         ├── common.py                <- Cible par client, contraintes monotones, métriques par tranche
         ├── train.py                 <- Entraînement du modèle de base
+        ├── cv.py                    <- Validation croisée temporelle bloquée (par trimestre)
         ├── tune.py                  <- Recherche d'hyperparamètres (Optuna)
         └── predict.py                <- Génération de prédictions avec un modèle entraîné
 ```
@@ -234,6 +255,12 @@ python -m hilo_quebec_energy_prediction.features
 # 5. Entraîner le modèle de base
 python -m hilo_quebec_energy_prediction.modeling.train
 # (équivalent : make train)
+
+# (Optionnel) Validation croisée temporelle : chaque trimestre de train.csv est
+# tenu à l'écart à tour de rôle (tampon de 48 h), métriques par pli + moyenne ± écart-type
+# dans models/cv_metrics.json. Ajouter --use-best-params pour évaluer les paramètres d'Optuna.
+python -m hilo_quebec_energy_prediction.modeling.cv
+# (équivalent : make cv)
 
 # 6. (Optionnel) Optimiser les hyperparamètres
 python -m hilo_quebec_energy_prediction.modeling.tune --n-trials 50

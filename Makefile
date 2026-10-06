@@ -100,6 +100,9 @@ features: ## Run feature engineering and generate train/test splits
 train: ## Train the baseline energy prediction model
 	python -m hilo_quebec_energy_prediction.modeling.train
 
+cv: ## Blocked quarterly cross-validation of the baseline model
+	python -m hilo_quebec_energy_prediction.modeling.cv
+
 tune:
 	python -m hilo_quebec_energy_prediction.modeling.tune --n-trials 50
 

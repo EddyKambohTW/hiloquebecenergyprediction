@@ -40,6 +40,33 @@ def prepare_xy(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series, pd.Series]:
     return X, y, y_per_client
 
 
+def make_folds(
+    df: pd.DataFrame, windows: list[tuple[str, str]], gap_hours: int = 48
+) -> list[tuple[np.ndarray, np.ndarray]]:
+    """Blocked temporal folds: validate on a window, train on the rest minus a gap."""
+    folds = []
+    gap = gap_hours * 3600
+    for start, end in windows:
+        s = pd.Timestamp(start, tz="UTC").value // 10**9
+        e = pd.Timestamp(end, tz="UTC").value // 10**9
+        val = ((df["ts"] >= s) & (df["ts"] < e)).to_numpy()
+        train = ((df["ts"] < s - gap) | (df["ts"] >= e + gap)).to_numpy()
+        if val.any():
+            folds.append((train, val))
+    return folds
+
+
+def quarterly_windows(df: pd.DataFrame, min_rows: int = 500) -> list[tuple[str, str]]:
+    """One [start, end) window per calendar quarter holding at least `min_rows` rows."""
+    quarters = pd.to_datetime(df["ts"], unit="s").dt.to_period("Q")
+    counts = quarters.value_counts().sort_index()
+    return [
+        (str(q.start_time.date()), str((q + 1).start_time.date()))
+        for q, n in counts.items()
+        if n >= min_rows
+    ]
+
+
 def build_model(feature_names: list[str], **params) -> HistGradientBoostingRegressor:
     categorical = [f in CATEGORICAL_FEATURES for f in feature_names]
     monotonic = [MONOTONIC_CONSTRAINTS.get(f, 0) for f in feature_names]
