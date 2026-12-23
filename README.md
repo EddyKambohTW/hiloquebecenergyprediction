@@ -355,6 +355,6 @@ Le projet n'a pas encore de workflow CI (`.github/workflows/`). En ajouter un ap
 
 ## 10. Licence et auteurs
 
-Projet sous licence **MIT** (voir `LICENSE`) — Eddy Kamboh & Rami Alrishan.
+Projet sous licence **MIT** (voir `LICENSE`) — Eddy Kamboh.
 
 Structure de projet générée avec le gabarit [Cookiecutter Data Science](https://cookiecutter-data-science.drivendata.org/).
